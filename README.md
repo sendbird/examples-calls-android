@@ -2,6 +2,8 @@
 
 ## Use your own Sendbird application
 
+If you're using the default sample App ID, you can skip this section.
+
 Replace `APP_ID` in `BaseApplication.kt` of the `DirectCall` sample with your application ID.
 
 **This setting is off by default. Turn it on only to run this sample.** The samples in `DirectCall` sign in with a user ID only. A user that has been issued an access or session token always needs the token, so sign in with a user ID that has none.
