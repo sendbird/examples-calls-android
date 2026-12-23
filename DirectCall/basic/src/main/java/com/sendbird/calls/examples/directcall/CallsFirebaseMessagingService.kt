@@ -34,7 +34,9 @@ class CallsFirebaseMessagingService: FirebaseMessagingService() {
                 if (SendBirdCall.currentUser == null) {
                     SendBirdCall.authenticate(AuthenticateParams(userId).setAccessToken(SharedPreferencesManager.accessToken), object : AuthenticateHandler {
                         override fun onResult(user: User?, e: SendBirdException?) {
-                            showNotification(call)
+                            if (e == null && user != null) {
+                                showNotification(call)
+                            }
                         }
                     })
                 } else {
