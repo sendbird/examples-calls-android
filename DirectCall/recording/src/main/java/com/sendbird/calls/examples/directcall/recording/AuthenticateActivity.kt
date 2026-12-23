@@ -15,6 +15,7 @@ import com.sendbird.calls.handler.AuthenticateHandler
 class AuthenticateActivity : AppCompatActivity() {
     lateinit var applicationIdEt: EditText
     lateinit var userIdEt: EditText
+    lateinit var accessTokenEt: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -23,13 +24,14 @@ class AuthenticateActivity : AppCompatActivity() {
             BaseApplication.APP_ID
         ) }
         userIdEt = findViewById(R.id.et_user_id)
+        accessTokenEt = findViewById(R.id.et_access_token)
         findViewById<Button>(R.id.btn_sign_in).setOnClickListener(this::onSignInButtonClicked)
         authenticateAutomatically()
     }
 
     private fun authenticateAutomatically() {
         SharedPreferencesManager.userId?.let {
-            SendBirdCall.authenticate(AuthenticateParams(it), object : AuthenticateHandler {
+            SendBirdCall.authenticate(AuthenticateParams(it).setAccessToken(BaseApplication.accessToken), object : AuthenticateHandler {
                 override fun onResult(user: User?, e: SendBirdException?) {
                     if (e == null) {
                         goToMainActivity()
@@ -42,6 +44,7 @@ class AuthenticateActivity : AppCompatActivity() {
     private fun onSignInButtonClicked(view: View) {
         val appId = applicationIdEt.text?.toString()
         val userId = userIdEt.text?.toString()
+        val accessToken = accessTokenEt.text?.toString()?.trim()?.ifEmpty { null }
 
         if (appId.isNullOrEmpty()) {
             showToast("App ID is empty.")
@@ -54,7 +57,7 @@ class AuthenticateActivity : AppCompatActivity() {
         }
 
         SendBirdCall.init(applicationContext, appId)
-        SendBirdCall.authenticate(AuthenticateParams(userId), object : AuthenticateHandler {
+        SendBirdCall.authenticate(AuthenticateParams(userId).setAccessToken(accessToken), object : AuthenticateHandler {
             override fun onResult(user: User?, e: SendBirdException?) {
                 if (e != null) {
                     showToast(e.message ?: e.toString())
@@ -62,6 +65,7 @@ class AuthenticateActivity : AppCompatActivity() {
                 }
 
                 SharedPreferencesManager.userId = userId
+                BaseApplication.accessToken = accessToken
                 goToMainActivity()
             }
         })

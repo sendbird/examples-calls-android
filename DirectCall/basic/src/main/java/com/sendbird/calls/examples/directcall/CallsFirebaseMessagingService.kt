@@ -32,7 +32,8 @@ class CallsFirebaseMessagingService: FirebaseMessagingService() {
             override fun onRinging(call: DirectCall) {
                 val userId = SharedPreferencesManager.userId ?: return
                 if (SendBirdCall.currentUser == null) {
-                    SendBirdCall.authenticate(AuthenticateParams(userId), object : AuthenticateHandler {
+                    // The token is null when a call restarts the app, because it is never saved.
+                    SendBirdCall.authenticate(AuthenticateParams(userId).setAccessToken(BaseApplication.accessToken), object : AuthenticateHandler {
                         override fun onResult(user: User?, e: SendBirdException?) {
                             showNotification(call)
                         }

@@ -73,6 +73,7 @@ class DialFragment : Fragment() {
         val token = SharedPreferencesManager.token
         SharedPreferencesManager.token = null
         SharedPreferencesManager.userId = null
+        BaseApplication.accessToken = null
         SharedPreferencesManager.registeredToken = null
 
         val signOut = {
