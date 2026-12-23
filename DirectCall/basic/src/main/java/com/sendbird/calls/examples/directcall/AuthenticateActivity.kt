@@ -20,7 +20,9 @@ class AuthenticateActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_authenticate)
-        applicationIdEt = findViewById<EditText>(R.id.et_application_id).apply { setText(BaseApplication.APP_ID) }
+        applicationIdEt = findViewById<EditText>(R.id.et_application_id).apply {
+            setText(SharedPreferencesManager.appId ?: BaseApplication.APP_ID)
+        }
         userIdEt = findViewById(R.id.et_user_id)
         accessTokenEt = findViewById(R.id.et_access_token)
         findViewById<Button>(R.id.btn_sign_in).setOnClickListener(this::onSignInButtonClicked)
@@ -54,7 +56,10 @@ class AuthenticateActivity : AppCompatActivity() {
             return
         }
 
-        SendBirdCall.init(applicationContext, appId)
+        if (!SendBirdCall.init(applicationContext, appId)) {
+            showToast("Check your App ID and try again.")
+            return
+        }
         SendBirdCall.authenticate(AuthenticateParams(userId).setAccessToken(accessToken), object : AuthenticateHandler {
             override fun onResult(user: User?, e: SendBirdException?) {
                 if (e != null) {
@@ -62,8 +67,7 @@ class AuthenticateActivity : AppCompatActivity() {
                     return
                 }
 
-                SharedPreferencesManager.userId = userId
-                SharedPreferencesManager.accessToken = accessToken
+                SharedPreferencesManager.saveUser(appId, userId, accessToken)
                 goToMainActivity()
             }
         })
