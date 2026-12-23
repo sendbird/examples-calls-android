@@ -29,7 +29,7 @@ class AuthenticateActivity : AppCompatActivity() {
 
     private fun authenticateAutomatically() {
         SharedPreferencesManager.userId?.let {
-            SendBirdCall.authenticate(AuthenticateParams(it).setAccessToken(BaseApplication.accessToken), object : AuthenticateHandler {
+            SendBirdCall.authenticate(AuthenticateParams(it).setAccessToken(SharedPreferencesManager.accessToken), object : AuthenticateHandler {
                 override fun onResult(user: User?, e: SendBirdException?) {
                     if (e == null) {
                         goToMainActivity()
@@ -63,7 +63,7 @@ class AuthenticateActivity : AppCompatActivity() {
                 }
 
                 SharedPreferencesManager.userId = userId
-                BaseApplication.accessToken = accessToken
+                SharedPreferencesManager.accessToken = accessToken
                 goToMainActivity()
             }
         })
