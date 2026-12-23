@@ -17,6 +17,8 @@ class AuthenticateActivity : AppCompatActivity() {
     lateinit var userIdEt: EditText
     lateinit var accessTokenEt: EditText
 
+    private lateinit var signInButton: Button
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_authenticate)
@@ -25,16 +27,27 @@ class AuthenticateActivity : AppCompatActivity() {
         }
         userIdEt = findViewById(R.id.et_user_id)
         accessTokenEt = findViewById(R.id.et_access_token)
-        findViewById<Button>(R.id.btn_sign_in).setOnClickListener(this::onSignInButtonClicked)
+        signInButton = findViewById(R.id.btn_sign_in)
+        signInButton.setOnClickListener(this::onSignInButtonClicked)
         authenticateAutomatically()
+    }
+
+    private fun setFormEnabled(enabled: Boolean) {
+        applicationIdEt.isEnabled = enabled
+        userIdEt.isEnabled = enabled
+        accessTokenEt.isEnabled = enabled
+        signInButton.isEnabled = enabled
     }
 
     private fun authenticateAutomatically() {
         SharedPreferencesManager.userId?.let {
+            setFormEnabled(false)
             SendBirdCall.authenticate(AuthenticateParams(it).setAccessToken(SharedPreferencesManager.accessToken), object : AuthenticateHandler {
                 override fun onResult(user: User?, e: SendBirdException?) {
                     if (e == null) {
                         goToMainActivity()
+                    } else {
+                        setFormEnabled(true)
                     }
                 }
             })
@@ -60,9 +73,11 @@ class AuthenticateActivity : AppCompatActivity() {
             showToast("Check your App ID and try again.")
             return
         }
+        setFormEnabled(false)
         SendBirdCall.authenticate(AuthenticateParams(userId).setAccessToken(accessToken), object : AuthenticateHandler {
             override fun onResult(user: User?, e: SendBirdException?) {
                 if (e != null) {
+                    setFormEnabled(true)
                     showToast(e.message ?: e.toString())
                     return
                 }
