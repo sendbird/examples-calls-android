@@ -31,9 +31,11 @@ class CallsFirebaseMessagingService: FirebaseMessagingService() {
             override fun onRinging(call: DirectCall) {
                 val userId = SharedPreferencesManager.userId ?: return
                 if (SendBirdCall.currentUser == null) {
-                    SendBirdCall.authenticate(AuthenticateParams(userId), object : AuthenticateHandler {
+                    SendBirdCall.authenticate(AuthenticateParams(userId).setAccessToken(SharedPreferencesManager.accessToken), object : AuthenticateHandler {
                         override fun onResult(user: User?, e: SendBirdException?) {
-                            showNotification(call)
+                            if (e == null && user != null) {
+                                showNotification(call)
+                            }
                         }
                     })
                 } else {

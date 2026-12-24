@@ -7,7 +7,7 @@ class BaseApplication: Application() {
     override fun onCreate() {
         super.onCreate()
         SharedPreferencesManager.init(applicationContext)
-        SendBirdCall.init(applicationContext, APP_ID)
+        SendBirdCall.init(applicationContext, SharedPreferencesManager.appId ?: APP_ID)
         SendBirdCall.setLoggerLevel(SendBirdCall.LOGGER_INFO)
     }
 
