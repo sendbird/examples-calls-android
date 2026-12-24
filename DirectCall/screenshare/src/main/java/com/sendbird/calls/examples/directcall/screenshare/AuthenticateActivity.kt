@@ -47,6 +47,13 @@ class AuthenticateActivity : AppCompatActivity() {
                     if (e == null) {
                         goToMainActivity()
                     } else {
+                        if (e.code in refusedCredentials) {
+                            SharedPreferencesManager.clearUser()
+                            SharedPreferencesManager.registeredToken = null
+                            showToast("Sign in again with a valid user ID and access token.")
+                        } else {
+                            showToast(e.message ?: "Automatic sign-in failed. Try again.")
+                        }
                         setFormEnabled(true)
                     }
                 }
@@ -95,3 +102,6 @@ class AuthenticateActivity : AppCompatActivity() {
         finish()
     }
 }
+
+// Expired token, deactivated or missing user, invalid token, or revoked session.
+private val refusedCredentials = setOf(400109, 400300, 400301, 400302, 400310)
