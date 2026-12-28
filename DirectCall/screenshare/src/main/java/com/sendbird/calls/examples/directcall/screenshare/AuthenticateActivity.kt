@@ -15,24 +15,46 @@ import com.sendbird.calls.handler.AuthenticateHandler
 class AuthenticateActivity : AppCompatActivity() {
     lateinit var applicationIdEt: EditText
     lateinit var userIdEt: EditText
+    lateinit var accessTokenEt: EditText
+
+    private lateinit var signInButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_authenticate)
-        applicationIdEt = findViewById<EditText>(R.id.et_application_id).apply { setText(
-            BaseApplication.APP_ID
-        ) }
+        applicationIdEt = findViewById<EditText>(R.id.et_application_id).apply {
+            setText(SharedPreferencesManager.appId ?: BaseApplication.APP_ID)
+        }
         userIdEt = findViewById(R.id.et_user_id)
-        findViewById<Button>(R.id.btn_sign_in).setOnClickListener(this::onSignInButtonClicked)
+        accessTokenEt = findViewById(R.id.et_access_token)
+        signInButton = findViewById(R.id.btn_sign_in)
+        signInButton.setOnClickListener(this::onSignInButtonClicked)
         authenticateAutomatically()
+    }
+
+    private fun setFormEnabled(enabled: Boolean) {
+        applicationIdEt.isEnabled = enabled
+        userIdEt.isEnabled = enabled
+        accessTokenEt.isEnabled = enabled
+        signInButton.isEnabled = enabled
     }
 
     private fun authenticateAutomatically() {
         SharedPreferencesManager.userId?.let {
-            SendBirdCall.authenticate(AuthenticateParams(it), object : AuthenticateHandler {
+            setFormEnabled(false)
+            SendBirdCall.authenticate(AuthenticateParams(it).setAccessToken(SharedPreferencesManager.accessToken), object : AuthenticateHandler {
                 override fun onResult(user: User?, e: SendBirdException?) {
                     if (e == null) {
                         goToMainActivity()
+                    } else {
+                        if (e.code in refusedCredentials) {
+                            SharedPreferencesManager.clearUser()
+                            SharedPreferencesManager.registeredToken = null
+                            showToast("Sign in again with a valid user ID and access token.")
+                        } else {
+                            showToast(e.message ?: "Automatic sign-in failed. Try again.")
+                        }
+                        setFormEnabled(true)
                     }
                 }
             })
@@ -42,6 +64,7 @@ class AuthenticateActivity : AppCompatActivity() {
     private fun onSignInButtonClicked(view: View) {
         val appId = applicationIdEt.text?.toString()
         val userId = userIdEt.text?.toString()
+        val accessToken = accessTokenEt.text?.toString()?.trim()?.ifEmpty { null }
 
         if (appId.isNullOrEmpty()) {
             showToast("App ID is empty.")
@@ -53,15 +76,20 @@ class AuthenticateActivity : AppCompatActivity() {
             return
         }
 
-        SendBirdCall.init(applicationContext, appId)
-        SendBirdCall.authenticate(AuthenticateParams(userId), object : AuthenticateHandler {
+        if (!SendBirdCall.init(applicationContext, appId)) {
+            showToast("Check your App ID and try again.")
+            return
+        }
+        setFormEnabled(false)
+        SendBirdCall.authenticate(AuthenticateParams(userId).setAccessToken(accessToken), object : AuthenticateHandler {
             override fun onResult(user: User?, e: SendBirdException?) {
                 if (e != null) {
+                    setFormEnabled(true)
                     showToast(e.message ?: e.toString())
                     return
                 }
 
-                SharedPreferencesManager.userId = userId
+                SharedPreferencesManager.saveUser(appId, userId, accessToken)
                 goToMainActivity()
             }
         })
@@ -74,3 +102,6 @@ class AuthenticateActivity : AppCompatActivity() {
         finish()
     }
 }
+
+// Expired token, deactivated or missing user, invalid token, or revoked session.
+private val refusedCredentials = setOf(400109, 400300, 400301, 400302, 400310)
